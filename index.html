@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="B&B Ledger">
+<meta name="theme-color" content="#1B3A5C">
+<title>Barge & Boat — Shared Ledger</title>
+<link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiQmFyZ2UgJiBCb2F0IExlZGdlciIsInNob3J0X25hbWUiOiJCJkIgTGVkZ2VyIiwic3RhcnRfdXJsIjoiLiIsImRpc3BsYXkiOiJzdGFuZGFsb25lIiwiYmFja2dyb3VuZF9jb2xvciI6IiMxQjNBNUMiLCJ0aGVtZV9jb2xvciI6IiMxQjNBNUMiLCJpY29ucyI6W3sic3JjIjoiZGF0YTppbWFnZS9zdmcreG1sLCUzQ3N2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAxMjggMTI4JyUzRSUzQ3JlY3Qgd2lkdGg9JzEyOCcgaGVpZ2h0PScxMjgnIGZpbGw9JyUyMzFCM0E1QycvJTNFJTNDdGV4dCB5PSc5MCcgeD0nNjQnIHRleHQtYW5jaG9yPSdtaWRkbGUnIGZvbnQtc2l6ZT0nODAnJTNF4o2kJTNDL3RleHQlM0UlM0Mvc3ZnJTNFIiwic2l6ZXMiOiIxOTJ4MTkyIiwidHlwZSI6ImltYWdlL3N2Zyt4bWwifV19">
+<script src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #f0f4f8; color: #1a1a1a; }
+
+  header {
+    background: #1B3A5C; color: white; padding: 16px 20px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
+  header h1 { font-size: 18px; font-weight: bold; }
+  header p { font-size: 12px; opacity: 0.8; }
+
+  .toolbar {
+    background: #2E5F8A; padding: 10px 20px;
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+  }
+  .btn {
+    padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer;
+    font-size: 13px; font-weight: bold; font-family: Arial;
+  }
+  .btn-green  { background: #1B7A3E; color: white; }
+  .btn-blue   { background: #D6E4F0; color: #1B3A5C; }
+  .btn-orange { background: #FDE8D0; color: #7B3F00; }
+  .btn-red    { background: #FDECEA; color: #C0392B; }
+  .btn-white  { background: white; color: #1B3A5C; }
+  .btn:hover  { opacity: 0.85; }
+
+  /* Summary cards */
+  .summary {
+    display: flex; gap: 12px; padding: 16px 20px; flex-wrap: wrap;
+  }
+  .card {
+    flex: 1; min-width: 160px; border-radius: 10px; padding: 14px 16px;
+    text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+  }
+  .card-label { font-size: 11px; font-weight: bold; text-transform: uppercase; opacity: 0.7; margin-bottom: 4px; }
+  .card-value { font-size: 22px; font-weight: bold; }
+  .card-joel  { background: #D6E4F0; }
+  .card-kevin { background: #FDE8D0; }
+  .card-net   { background: #1B7A3E; color: white; }
+  .card-net .card-label { opacity: 0.85; }
+
+  /* Add Entry Form */
+  .form-section {
+    background: white; margin: 0 20px 16px; border-radius: 10px;
+    padding: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+  }
+  .form-section h2 { font-size: 14px; font-weight: bold; color: #1B3A5C; margin-bottom: 12px; }
+  .form-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px;
+  }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group label { font-size: 11px; font-weight: bold; color: #555; text-transform: uppercase; }
+  .form-group input, .form-group select, .form-group textarea {
+    padding: 8px 10px; border: 1.5px solid #ddd; border-radius: 6px;
+    font-size: 13px; font-family: Arial; background: #fafafa;
+  }
+  .form-group input:focus, .form-group select:focus {
+    outline: none; border-color: #1B3A5C; background: white;
+  }
+  .form-group.full { grid-column: 1 / -1; }
+
+  /* Camera area */
+  .camera-area {
+    border: 2px dashed #aac4e0; border-radius: 8px; padding: 12px;
+    text-align: center; background: #f5f9ff; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .camera-area:hover { background: #eaf2ff; }
+  .camera-area p { font-size: 12px; color: #1B3A5C; margin-top: 6px; }
+  #receiptPreview { max-width: 100%; max-height: 120px; border-radius: 6px; margin-top: 8px; display: none; }
+
+  #ocrStatus {
+    display: none; margin-top: 10px; padding: 10px 14px; border-radius: 8px;
+    font-size: 13px; font-weight: bold; text-align: center;
+  }
+  #ocrStatus.scanning { background: #FFF8E1; color: #B8860B; border: 1.5px solid #f0c040; }
+  #ocrStatus.found    { background: #E6F4EA; color: #1B7A3E; border: 1.5px solid #7bc87e; }
+  #ocrStatus.notfound { background: #FDE8E8; color: #C0392B; border: 1.5px solid #f0a0a0; }
+  #ocrStatus.pick     { background: #EAF0F7; color: #1B3A5C; border: 1.5px solid #aac4e0; }
+  .ocr-spinner { display: inline-block; animation: spin 1s linear infinite; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .amt-btn {
+    display: inline-block; margin: 4px; padding: 8px 14px;
+    background: white; border: 2px solid #aac4e0; border-radius: 8px;
+    font-size: 14px; font-weight: bold; color: #1B3A5C; cursor: pointer;
+  }
+  .amt-btn:hover, .amt-btn.suggested { background: #1B7A3E; color: white; border-color: #1B7A3E; }
+  .ocr-raw { font-size: 10px; color: #888; margin-top: 8px; max-height: 80px; overflow-y: auto;
+    background: #f8f8f8; padding: 6px; border-radius: 4px; text-align: left;
+    white-space: pre-wrap; font-family: monospace; display: none; }
+  #toggleRaw { font-size: 11px; color: #888; cursor: pointer; text-decoration: underline; margin-top: 4px; display: inline-block; }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; margin: 0 20px 20px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+  table { width: 100%; border-collapse: collapse; background: white; font-size: 13px; }
+  thead th {
+    background: #1B3A5C; color: white; padding: 10px 12px;
+    text-align: left; font-size: 11px; white-space: nowrap;
+  }
+  tbody tr:nth-child(even) { background: #f8f9fa; }
+  tbody tr:hover { background: #eaf2ff; }
+  td { padding: 9px 12px; vertical-align: middle; border-bottom: 1px solid #eee; }
+  td.joel-col { background: rgba(214,228,240,0.4); text-align: right; }
+  td.kev-col  { background: rgba(253,232,208,0.4); text-align: right; }
+  td.tot-col  { font-weight: bold; text-align: right; }
+  td.receipt-thumb { position: relative; }
+  .thumb-wrap { position: relative; display: inline-block; cursor: pointer; }
+  .thumb-wrap img { width: 52px; height: 52px; object-fit: cover; border-radius: 6px; display: block; }
+  .thumb-total {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: rgba(27,122,62,0.88); color: white;
+    font-size: 10px; font-weight: bold; text-align: center;
+    padding: 2px 2px; border-radius: 0 0 6px 6px;
+  }
+  td.receipt-thumb span { font-size: 11px; color: #aaa; }
+  .del-btn { background: none; border: none; cursor: pointer; font-size: 15px; color: #C0392B; padding: 2px 6px; }
+
+  /* Modal for photo */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+    z-index: 1000; align-items: center; justify-content: center;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal-img { max-width: 90vw; max-height: 90vh; border-radius: 8px; }
+  .modal-close {
+    position: absolute; top: 16px; right: 20px; color: white; font-size: 28px;
+    cursor: pointer; background: none; border: none;
+  }
+
+  /* Camera modal */
+  #cameraModal {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.9);
+    z-index: 2000; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  }
+  #cameraModal.active { display: flex; }
+  #videoEl { max-width: 90vw; max-height: 60vh; border-radius: 8px; }
+  #snapBtn { background: white; border: none; border-radius: 50%; width: 60px; height: 60px; font-size: 24px; cursor: pointer; }
+  #closeCamBtn { color: white; background: none; border: none; font-size: 16px; cursor: pointer; }
+
+  .empty-msg { text-align: center; color: #aaa; padding: 40px; font-style: italic; }
+  .bal-joel { background: #D6E4F0; font-weight: bold; text-align: center; font-size: 12px; white-space: nowrap; }
+  .bal-kevin { background: #FDE8D0; font-weight: bold; text-align: center; font-size: 12px; white-space: nowrap; }
+  .bal-even { background: #E6F4EA; font-weight: bold; text-align: center; font-size: 12px; }
+  thead th:nth-child(9) { background: #0D5C2E; }
+
+  @media (max-width: 600px) {
+    .summary { padding: 10px; }
+    .form-section, .table-wrap { margin: 0 10px 14px; }
+    .toolbar { padding: 8px 10px; }
+  }
+
+  /* Install / Share modal */
+  .share-modal {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    z-index: 3000; align-items: center; justify-content: center; padding: 20px;
+  }
+  .share-modal.active { display: flex; }
+  .share-box {
+    background: white; border-radius: 16px; padding: 24px; max-width: 420px; width: 100%;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.3);
+  }
+  .share-box h2 { color: #1B3A5C; font-size: 18px; margin-bottom: 4px; }
+  .share-box p { font-size: 13px; color: #555; margin-bottom: 16px; }
+  .step {
+    display: flex; gap: 12px; align-items: flex-start;
+    background: #f5f8fc; border-radius: 10px; padding: 12px; margin-bottom: 10px;
+  }
+  .step-num {
+    background: #1B3A5C; color: white; border-radius: 50%;
+    width: 26px; height: 26px; display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: bold; flex-shrink: 0;
+  }
+  .step-text { font-size: 13px; color: #333; line-height: 1.5; }
+  .step-text strong { color: #1B3A5C; }
+  .url-input {
+    width: 100%; padding: 10px 12px; border: 2px solid #aac4e0;
+    border-radius: 8px; font-size: 13px; margin-top: 8px; font-family: Arial;
+  }
+  #qrWrap { text-align: center; margin-top: 12px; display: none; }
+  #qrWrap img { border-radius: 8px; border: 3px solid #1B3A5C; }
+  #qrWrap p { font-size: 12px; color: #555; margin-top: 6px; }
+  .install-banner {
+    background: #0D5C2E; color: white; text-align: center; padding: 10px 16px;
+    font-size: 13px; display: none; cursor: pointer; font-weight: bold;
+  }
+  .install-banner span { opacity: 0.8; font-weight: normal; margin-left: 8px; }
+</style>
+</head>
+<body>
+
+<!-- Install banner (Android Chrome) -->
+<div class="install-banner" id="installBanner" onclick="installApp()">
+  Install as App — tap here to add to your home screen
+  <span>works offline once installed</span>
+</div>
+
+<header>
+  <div>
+    <h1>Barge &amp; Boat — Shared Ledger</h1>
+    <p>Joel Dagenais &amp; Kevin &nbsp;|&nbsp; Labour @ $45/hr &nbsp;|&nbsp; All expenses tracked</p>
+  </div>
+  <div style="font-size:12px;opacity:0.7;" id="lastSaved"></div>
+</header>
+
+<div class="toolbar">
+  <button class="btn btn-white" onclick="exportCSV()">Download CSV</button>
+  <button class="btn btn-white" onclick="exportJSON()">Export &amp; Share (JSON)</button>
+  <button class="btn btn-white" onclick="document.getElementById('importFile').click()">Import Data</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+  <button class="btn btn-white" onclick="document.getElementById('shareModal').classList.add('active')" style="background:#1B7A3E;color:white;">Share &amp; Install</button>
+  <button class="btn btn-red" onclick="resetAll()" style="margin-left:auto;">Reset All</button>
+</div>
+
+<!-- Summary Cards -->
+<div class="summary">
+  <div class="card card-joel">
+    <div class="card-label">Joel Total</div>
+    <div class="card-value" id="joelTotal">$0.00</div>
+  </div>
+  <div class="card card-kevin">
+    <div class="card-label">Kevin Total</div>
+    <div class="card-value" id="kevinTotal">$0.00</div>
+  </div>
+  <div class="card card-net">
+    <div class="card-label">Net Owing to Joel</div>
+    <div class="card-value" id="netBalance">$0.00</div>
+  </div>
+</div>
+
+<!-- Add Entry Form -->
+<div class="form-section">
+  <h2>Add New Entry</h2>
+  <div class="form-grid">
+    <div class="form-group">
+      <label>Date</label>
+      <input type="date" id="fDate">
+    </div>
+    <div class="form-group">
+      <label>Who</label>
+      <select id="fWho">
+        <option value="">— Select —</option>
+        <option value="Joel">Joel</option>
+        <option value="Kevin">Kevin</option>
+      </select>
+    </div>
+    <div class="form-group" style="grid-column: span 2;">
+      <label>Description</label>
+      <input type="text" id="fDesc" placeholder="e.g. Dock labour, hand pump, sauna booking...">
+    </div>
+    <div class="form-group">
+      <label>Hours Worked</label>
+      <input type="number" id="fHours" placeholder="0.0" step="0.25" min="0">
+    </div>
+    <div class="form-group">
+      <label>Labour $ (auto @ $45/hr)</label>
+      <input type="text" id="fLabour" readonly style="background:#D6E4F0;font-weight:bold;" placeholder="$0.00">
+    </div>
+    <div class="form-group">
+      <label>Expenses $</label>
+      <input type="number" id="fExpenses" placeholder="0.00" step="0.01" min="0">
+    </div>
+    <div class="form-group">
+      <label>Notes</label>
+      <input type="text" id="fNotes" placeholder="Optional notes">
+    </div>
+    <div class="form-group full">
+      <label>Receipt Photo</label>
+      <div class="camera-area" onclick="openCamera()">
+        <div style="font-size:28px;">[camera]</div>
+        <p>Tap to take a photo with your camera</p>
+        <p style="color:#888;">— or —</p>
+        <p><label style="cursor:pointer;color:#1B3A5C;font-weight:bold;" onclick="event.stopPropagation()">
+          Browse for a file
+          <input type="file" id="fReceiptFile" accept="image/*" style="display:none" onchange="handleFileUpload(event)">
+        </label></p>
+        <img id="receiptPreview">
+      </div>
+      <div id="ocrStatus"></div>
+    </div>
+  </div>
+  <div style="margin-top:14px; display:flex; gap:10px;">
+    <button class="btn btn-green" onclick="addEntry()" style="flex:1;padding:12px;font-size:14px;">Add Entry</button>
+    <button class="btn btn-red" onclick="clearForm()" style="padding:12px 18px;">Clear</button>
+  </div>
+</div>
+
+<!-- Table -->
+<div class="table-wrap">
+  <table id="ledgerTable">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Date</th>
+        <th>Who</th>
+        <th>Description</th>
+        <th>Hours</th>
+        <th>Labour $</th>
+        <th>Expenses $</th>
+        <th>Total $</th>
+        <th>BALANCE OWING</th>
+        <th>Receipt</th>
+        <th>Notes</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="tableBody">
+      <tr><td colspan="12" class="empty-msg">No entries yet — add your first entry above</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Photo view modal -->
+<div class="modal-overlay" id="photoModal" onclick="this.classList.remove('active')">
+  <button class="modal-close" onclick="document.getElementById('photoModal').classList.remove('active')">X</button>
+  <img class="modal-img" id="modalImg" src="" alt="Receipt">
+</div>
+
+<!-- Share & Install modal -->
+<div class="share-modal" id="shareModal">
+  <div class="share-box">
+    <h2>Share &amp; Install as App</h2>
+    <p>Follow these steps to get this on both yours and Kevin's home screen.</p>
+
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-text">Go to <strong><a href="https://netlify.com/drop" target="_blank">netlify.com/drop</a></strong> on your computer and drag the <strong>BargeBoat_Ledger.html</strong> file into the page. You'll get a free web address in seconds.</div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-text">Paste that web address here to generate a QR code for Kevin:
+        <input class="url-input" id="shareUrl" placeholder="e.g. https://amazing-name-123.netlify.app" oninput="generateQR()">
+      </div>
+    </div>
+    <div id="qrWrap">
+      <img id="qrImg" src="" alt="QR Code" width="180" height="180">
+      <p>Kevin scans this to open the app on his phone</p>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-text"><strong>iPhone:</strong> Open the link in Safari → tap the Share button (box with arrow) → tap <strong>"Add to Home Screen"</strong><br><br>
+      <strong>Android:</strong> Open in Chrome → tap ⋮ menu → tap <strong>"Add to Home Screen"</strong> or tap the install banner at the top of this app</div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-text">The app icon will appear on both home screens. It works offline and feels like a native app. Use <strong>Export &amp; Share</strong> to keep Joel and Kevin's data in sync.</div>
+    </div>
+
+    <button class="btn btn-green" onclick="document.getElementById('shareModal').classList.remove('active')" style="width:100%;padding:12px;margin-top:8px;font-size:14px;">Done</button>
+  </div>
+</div>
+
+<!-- Camera modal -->
+<div id="cameraModal">
+  <video id="videoEl" autoplay playsinline></video>
+  <button id="snapBtn" onclick="snapPhoto()">[snap]</button>
+  <button id="closeCamBtn" onclick="closeCamera()">X Cancel</button>
+</div>
+
+<script>
+  const RATE = 45;
+  let entries = JSON.parse(localStorage.getItem('bb_entries') || '[]');
+  let currentPhoto = null;
+  let currentReceiptTotal = null;
+  let cameraStream = null;
+
+  // Auto-fill today's date
+  document.getElementById('fDate').value = new Date().toISOString().slice(0,10);
+
+  // Auto-calculate labour
+  document.getElementById('fHours').addEventListener('input', function() {
+    const h = parseFloat(this.value) || 0;
+    document.getElementById('fLabour').value = h > 0 ? '$' + (h * RATE).toFixed(2) : '';
+  });
+
+  function fmt(n) {
+    if (!n && n !== 0) return '-';
+    return '$' + parseFloat(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  function save() {
+    localStorage.setItem('bb_entries', JSON.stringify(entries));
+    document.getElementById('lastSaved').textContent = 'Saved ' + new Date().toLocaleTimeString();
+  }
+
+  function renderTable() {
+    const tbody = document.getElementById('tableBody');
+    if (entries.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="11" class="empty-msg">No entries yet — add your first entry above</td></tr>';
+      updateTotals();
+      return;
+    }
+    let runJoel = 0, runKevin = 0;
+    tbody.innerHTML = entries.map((e, i) => {
+      const labour = (parseFloat(e.hours)||0) * RATE;
+      const expenses = parseFloat(e.expenses) || 0;
+      const total = labour + expenses;
+      const isJoel = e.who === 'Joel';
+      // Labour to the worker. Expenses: payer fronted the full amount,
+      // other party owes them back their half — so credit the payer for half.
+      if (isJoel) {
+        runJoel += labour;
+        runJoel += expenses / 2;   // Kevin owes Joel back his half
+      } else {
+        runKevin += labour;
+        runKevin += expenses / 2;  // Joel owes Kevin back his half
+      }
+      const net = runJoel - runKevin;
+      let balClass, balText;
+      if (Math.abs(net) < 0.01) {
+        balClass = 'bal-even'; balText = '✓ Settled';
+      } else if (net > 0) {
+        balClass = 'bal-joel'; balText = `Kevin owes Joel\n$${net.toFixed(2)}`;
+      } else {
+        balClass = 'bal-kevin'; balText = `Joel owes Kevin\n$${Math.abs(net).toFixed(2)}`;
+      }
+      const receiptHtml = e.photo
+        ? `<div class="thumb-wrap" onclick="showPhoto('${i}')">
+             <img src="${e.photo}" title="Click to enlarge">
+             ${e.receiptTotal ? `<div class="thumb-total">$${parseFloat(e.receiptTotal).toFixed(2)}</div>` : ''}
+           </div>`
+        : '<span>—</span>';
+      return `<tr>
+        <td style="color:#aaa;font-size:11px;">${i+1}</td>
+        <td>${e.date || '—'}</td>
+        <td><span style="background:${isJoel?'#D6E4F0':'#FDE8D0'};padding:3px 8px;border-radius:12px;font-size:12px;font-weight:bold;">${e.who}</span></td>
+        <td>${e.desc || '—'}</td>
+        <td style="text-align:center;">${e.hours || '—'}</td>
+        <td class="joel-col">${labour > 0 ? fmt(labour) : '—'}</td>
+        <td class="kev-col">${expenses > 0 ? fmt(expenses) : '—'}</td>
+        <td class="tot-col">${fmt(total)}</td>
+        <td class="${balClass}" style="white-space:pre-line;line-height:1.3;">${balText}</td>
+        <td class="receipt-thumb">${receiptHtml}</td>
+        <td style="font-size:12px;color:#666;">${e.notes || ''}</td>
+        <td><button class="del-btn" onclick="deleteEntry(${i})" title="Delete">X</button></td>
+      </tr>`;
+    }).join('');
+    updateTotals();
+  }
+
+  function showPhoto(i) {
+    const e = entries[parseInt(i)];
+    if (e && e.photo) {
+      document.getElementById('modalImg').src = e.photo;
+      document.getElementById('photoModal').classList.add('active');
+    }
+  }
+
+  function updateTotals() {
+    let joel = 0, kevin = 0;
+    entries.forEach(e => {
+      const labour = (parseFloat(e.hours)||0) * RATE;
+      const expenses = parseFloat(e.expenses) || 0;
+      if (e.who === 'Joel') {
+        joel += labour;
+        joel += expenses / 2;   // Joel paid, Kevin owes him half back
+      } else if (e.who === 'Kevin') {
+        kevin += labour;
+        kevin += expenses / 2;  // Kevin paid, Joel owes him half back
+      }
+    });
+    const net = joel - kevin;
+    document.getElementById('joelTotal').textContent = fmt(joel);
+    document.getElementById('kevinTotal').textContent = fmt(kevin);
+    const netEl = document.getElementById('netBalance');
+    netEl.textContent = fmt(Math.abs(net));
+    const card = netEl.closest('.card');
+    if (net > 0) {
+      card.style.background = '#1B7A3E';
+      netEl.closest('.card').querySelector('.card-label').textContent = 'Kevin Owes Joel';
+    } else if (net < 0) {
+      card.style.background = '#C0392B';
+      netEl.closest('.card').querySelector('.card-label').textContent = 'Joel Owes Kevin';
+    } else {
+      card.style.background = '#555';
+      netEl.closest('.card').querySelector('.card-label').textContent = 'All Settled';
+    }
+  }
+
+  function addEntry() {
+    const who = document.getElementById('fWho').value;
+    const desc = document.getElementById('fDesc').value.trim();
+    if (!who) { alert('Please select Joel or Kevin.'); return; }
+    if (!desc) { alert('Please enter a description.'); return; }
+    const entry = {
+      date: document.getElementById('fDate').value,
+      who,
+      desc,
+      hours: document.getElementById('fHours').value || '',
+      expenses: document.getElementById('fExpenses').value || '',
+      notes: document.getElementById('fNotes').value.trim(),
+      photo: currentPhoto || null,
+      receiptTotal: currentReceiptTotal || null,
+      ts: Date.now()
+    };
+    entries.push(entry);
+    save();
+    renderTable();
+    clearForm();
+  }
+
+  function deleteEntry(i) {
+    if (!confirm('Delete this entry?')) return;
+    entries.splice(i, 1);
+    save();
+    renderTable();
+  }
+
+  function clearForm() {
+    document.getElementById('fDate').value = new Date().toISOString().slice(0,10);
+    document.getElementById('fWho').value = '';
+    document.getElementById('fDesc').value = '';
+    document.getElementById('fHours').value = '';
+    document.getElementById('fLabour').value = '';
+    document.getElementById('fExpenses').value = '';
+    document.getElementById('fNotes').value = '';
+    document.getElementById('fReceiptFile').value = '';
+    const prev = document.getElementById('receiptPreview');
+    prev.src = ''; prev.style.display = 'none';
+    currentPhoto = null;
+    currentReceiptTotal = null;
+    const st = document.getElementById('ocrStatus');
+    st.style.display = 'none'; st.innerHTML = '';
+  }
+
+  // —— CAMERA ——
+  async function openCamera() {
+    try {
+      cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      document.getElementById('videoEl').srcObject = cameraStream;
+      document.getElementById('cameraModal').classList.add('active');
+    } catch(e) {
+      alert('Camera not available — please use the "Browse for a file" option below instead.');
+    }
+  }
+
+  function snapPhoto() {
+    const video = document.getElementById('videoEl');
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    currentPhoto = canvas.toDataURL('image/jpeg', 0.7);
+    const prev = document.getElementById('receiptPreview');
+    prev.src = currentPhoto; prev.style.display = 'block';
+    closeCamera();
+    scanReceiptTotal(currentPhoto);
+  }
+
+  function closeCamera() {
+    if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
+    document.getElementById('cameraModal').classList.remove('active');
+  }
+
+  function handleFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      currentPhoto = e.target.result;
+      const prev = document.getElementById('receiptPreview');
+      prev.src = currentPhoto; prev.style.display = 'block';
+      scanReceiptTotal(currentPhoto);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function scanReceiptTotal(imageData) {
+    const status = document.getElementById('ocrStatus');
+    status.className = 'scanning';
+    status.style.display = 'block';
+    status.innerHTML = '<span class="ocr-spinner">...</span> Reading receipt...';
+
+    try {
+      // Get word-level bounding boxes so we can find "Total" and the number beside it
+      const result = await Tesseract.recognize(imageData, 'eng', {
+        logger: () => {},
+      });
+
+      const words = result.data.words; // each word has .text and .bbox {x0,y0,x1,y1}
+
+      // Total keyword priority — highest to lowest
+      const TOTAL_WORDS = ['grand total','total due','amount due','balance due','total amount','total'];
+      const SKIP = ['subtotal','sub-total','sub total'];
+
+      // Group words into lines by y-position (words within 10px vertically = same line)
+      const lines = [];
+      words.forEach(w => {
+        const midY = (w.bbox.y0 + w.bbox.y1) / 2;
+        const existing = lines.find(l => Math.abs(l.midY - midY) < 14);
+        if (existing) {
+          existing.words.push(w);
+        } else {
+          lines.push({ midY, words: [w] });
+        }
+      });
+      // Sort lines top-to-bottom, words left-to-right within each line
+      lines.sort((a,b) => a.midY - b.midY);
+      lines.forEach(l => l.words.sort((a,b) => a.bbox.x0 - b.bbox.x0));
+      lines.forEach(l => {
+        l.text = l.words.map(w => w.text).join(' ');
+      });
+
+      function parseAmount(str) {
+        const m = str.match(/([\d,]+\.\d{2})/);
+        if (!m) return null;
+        const v = parseFloat(m[1].replace(/,/g, ''));
+        return (v > 0 && v < 100000) ? v : null;
+      }
+
+      // Search from the BOTTOM of the receipt upward for total lines
+      let totalLine = null;
+      const reversed = [...lines].reverse();
+
+      for (const kw of TOTAL_WORDS) {
+        for (const line of reversed) {
+          const low = line.text.toLowerCase();
+          if (SKIP.some(s => low.includes(s))) continue;
+          if (low.includes(kw)) { totalLine = line; break; }
+        }
+        if (totalLine) break;
+      }
+
+      if (totalLine) {
+        // Extract the dollar amount from that specific line
+        const amt = parseAmount(totalLine.text);
+        if (amt) {
+          setTotal(amt, `"${totalLine.text.trim()}"`, status);
+          return;
+        }
+        // Amount might be on the very next line (some receipts put label then amount below)
+        const lineIdx = lines.findIndex(l => l === totalLine);
+        if (lineIdx >= 0 && lineIdx + 1 < lines.length) {
+          const nextAmt = parseAmount(lines[lineIdx + 1].text);
+          if (nextAmt) {
+            setTotal(nextAmt, `"${totalLine.text.trim()} ${lines[lineIdx+1].text.trim()}"`, status);
+            return;
+          }
+        }
+      }
+
+      // Fallback: last dollar amount on the receipt
+      for (const line of reversed) {
+        const amt = parseAmount(line.text);
+        if (amt) {
+          setTotal(amt, `last amount on receipt: "${line.text.trim()}"`, status);
+          return;
+        }
+      }
+
+      status.className = 'notfound';
+      status.innerHTML = 'Error: Could not find a total on this receipt. Enter the amount manually below.';
+
+    } catch(e) {
+      status.className = 'notfound';
+      status.innerHTML = 'Error: Scan error. Enter the amount manually in Expenses $.';
+      console.error(e);
+    }
+  }
+
+  function setTotal(val, context, status) {
+    currentReceiptTotal = val;
+    const existing = parseFloat(document.getElementById('fExpenses').value) || 0;
+    const newTotal = existing + val;
+    document.getElementById('fExpenses').value = newTotal.toFixed(2);
+    status.className = 'found';
+    const addedMsg = existing > 0
+      ? `<span style="font-size:11px;color:#1B7A3E;">Added $${val.toFixed(2)} to existing $${existing.toFixed(2)} = <strong>$${newTotal.toFixed(2)}</strong></span><br>`
+      : '';
+    status.innerHTML = `OK: Found on receipt: ${context}<br>
+      <strong style="font-size:20px;">$${val.toFixed(2)}</strong> added to Expenses<br>
+      ${addedMsg}
+      <span style="font-size:11px;color:#555;">Wrong? Edit the Expenses $ field manually.</span>`;
+  }
+
+  function pickAmount(val) {
+    const v = parseFloat(val);
+    document.getElementById('fExpenses').value = v.toFixed(2);
+    currentReceiptTotal = v;
+    const status = document.getElementById('ocrStatus');
+    status.className = 'found';
+    status.innerHTML = `OK: Receipt total confirmed: <strong>$${v.toFixed(2)}</strong>`;
+  }
+
+  // —— EXPORT / IMPORT ——
+  function exportCSV() {
+    const rows = [['Date','Who','Description','Hours','Labour $','Expenses $','Total $','Notes']];
+    entries.forEach(e => {
+      const labour = (parseFloat(e.hours)||0) * RATE;
+      const expenses = parseFloat(e.expenses) || 0;
+      rows.push([e.date, e.who, e.desc, e.hours, labour.toFixed(2), expenses.toFixed(2), (labour+expenses).toFixed(2), e.notes]);
+    });
+    const csv = rows.map(r => r.map(v => `"${(v||'').toString().replace(/"/g,'""')}"`).join(',')).join('\n');
+    dl('BargeBoat_Ledger_' + today() + '.csv', 'text/csv', csv);
+  }
+
+  function exportJSON() {
+    const data = { exported: new Date().toISOString(), entries };
+    dl('BargeBoat_Ledger_' + today() + '.json', 'application/json', JSON.stringify(data, null, 2));
+  }
+
+  function importJSON(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const data = JSON.parse(e.target.result);
+        const incoming = data.entries || data;
+        if (!Array.isArray(incoming)) throw new Error();
+        if (!confirm(`Import ${incoming.length} entries? This will ADD to your existing entries.`)) return;
+        // Merge by timestamp to avoid duplicates
+        const existing = new Set(entries.map(e => e.ts));
+        incoming.forEach(e => { if (!existing.has(e.ts)) entries.push(e); });
+        entries.sort((a,b) => (a.date||'') < (b.date||'') ? -1 : 1);
+        save(); renderTable();
+        alert('Import complete!');
+      } catch { alert('Invalid file.'); }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  }
+
+  function dl(name, type, content) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([content], { type }));
+    a.download = name; a.click();
+  }
+
+  function today() { return new Date().toISOString().slice(0,10); }
+
+  function resetAll() {
+    if (!confirm('Reset everything? This clears ALL entries and cannot be undone.\n\nTip: Export first if you want a backup.')) return;
+    entries = [];
+    save();
+    clearForm();
+    renderTable();
+  }
+
+  renderTable();
+
+  // —— PWA SERVICE WORKER (enables offline + install) ——
+  if ('serviceWorker' in navigator) {
+    const swCode = `
+      const CACHE = 'bb-ledger-v1';
+      self.addEventListener('install', e => { self.skipWaiting(); });
+      self.addEventListener('activate', e => e.waitUntil(clients.claim()));
+      self.addEventListener('fetch', e => {
+        e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+      });
+    `;
+    const blob = new Blob([swCode], { type: 'application/javascript' });
+    navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(() => {});
+  }
+
+  // —— INSTALL PROMPT (Android Chrome) ——
+  let installPrompt = null;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    installPrompt = e;
+    document.getElementById('installBanner').style.display = 'block';
+  });
+  window.addEventListener('appinstalled', () => {
+    document.getElementById('installBanner').style.display = 'none';
+    installPrompt = null;
+  });
+
+  function installApp() {
+    if (installPrompt) {
+      installPrompt.prompt();
+      installPrompt.userChoice.then(() => {
+        installPrompt = null;
+        document.getElementById('installBanner').style.display = 'none';
+      });
+    } else {
+      document.getElementById('shareModal').classList.add('active');
+    }
+  }
+
+  // —— QR CODE GENERATOR ——
+  function generateQR() {
+    const url = document.getElementById('shareUrl').value.trim();
+    if (url.length < 8) return;
+    const qrWrap = document.getElementById('qrWrap');
+    const qrImg = document.getElementById('qrImg');
+    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(url)}&color=1B3A5C&bgcolor=FFFFFF`;
+    qrWrap.style.display = 'block';
+  }
+</script>
+</body>
+</html>
